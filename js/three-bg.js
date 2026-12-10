@@ -748,6 +748,16 @@
         { size: 384, scale: 4.4, spin: .028, delay: 0, alpha: .8, opts: { blobs: 280, arms: 4, twist: 5, spread: .8, inner: .02, scatter: .22, alpha: .12, lanes: 40, palette: [ 0xfff1dc, 0xffc27a, 0xe0703a, 0x9a3f6a ] } }
     ];
 
+    const cosmicCache = [];
+
+    function cosmicLayerTexture(i) {
+        if (!cosmicCache[i]) {
+            const l = COSMIC_LAYERS[i];
+            cosmicCache[i] = cosmicTexture(compactScreen ? Math.round(l.size * .6) : l.size, l.opts);
+        }
+        return cosmicCache[i];
+    }
+
     const STREAM_COLORS = [ 0x5b8cff, 0xd9485f, 0x9a62e0, 0xe8c25a, 0x4fbf8a, 0xe58a45 ];
 
     function buildUniverse() {
@@ -760,7 +770,7 @@
         const uRadius = { value: UNIVERSE_RADIUS };
         const layers = COSMIC_LAYERS.map(l => {
             const mesh = billboard(COSMIC_FRAGMENT, {
-                uMap: { value: cosmicTexture(compactScreen ? Math.round(l.size * .75) : l.size, l.opts) },
+                uMap: { value: cosmicLayerTexture(COSMIC_LAYERS.indexOf(l)) },
                 uAlpha: { value: l.alpha }
             }, l.scale);
             mesh.userData.layer = l;
@@ -950,7 +960,7 @@
         const wasVisible = object.visible;
         object.visible = true;
         try {
-            renderer.compile(scene, camera);
+            if (renderer.compileAsync) renderer.compileAsync(scene, camera).catch(() => {}); else renderer.compile(scene, camera);
         } catch (e) {}
         object.visible = wasVisible;
     }
@@ -1205,12 +1215,14 @@
     const whenIdle = window.requestIdleCallback ? cb => window.requestIdleCallback(cb, { timeout: 2e3 }) : cb => setTimeout(cb, 500);
 
     function warmUp() {
-        whenIdle(() => {
-            ensureStarfield();
-            ensureWarp();
-            ensureGalaxy();
-            whenIdle(() => ensureUniverse());
-        });
+        const steps = [ ensureStarfield, ensureWarp, ensureGalaxy, () => cosmicLayerTexture(0), () => cosmicLayerTexture(1), () => cosmicLayerTexture(2), ensureUniverse ];
+        const next = () => {
+            const step = steps.shift();
+            if (!step) return;
+            step();
+            whenIdle(next);
+        };
+        whenIdle(next);
     }
 
     if (document.readyState === "complete") warmUp(); else window.addEventListener("load", warmUp, { once: true });

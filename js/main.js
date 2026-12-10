@@ -193,13 +193,16 @@ const brandForwardBtnEl = document.getElementById("brand-btn-forward");
 
 const EARTH_SCROLL_FADE_TRANSITION = "opacity 400ms ease-out";
 
-function updateEarthPhotoScrollFade() {
+let heroHeightCache = 0;
+
+function updateEarthPhotoScrollFade(fromScroll) {
     if (!earthPhotoLayerEl || !heroSection) return;
     if (document.body.dataset.theme !== "earth") return;
     const isTransitioning = brandBackBtnEl && brandBackBtnEl.disabled || brandForwardBtnEl && brandForwardBtnEl.disabled;
     if (isTransitioning) return;
-    earthPhotoLayerEl.style.transition = EARTH_SCROLL_FADE_TRANSITION;
-    const fadeDistance = heroSection.offsetHeight * 2.2;
+    earthPhotoLayerEl.style.transition = fromScroll === true ? "none" : EARTH_SCROLL_FADE_TRANSITION;
+    if (!heroHeightCache || fromScroll !== true) heroHeightCache = heroSection.offsetHeight;
+    const fadeDistance = heroHeightCache * 2.2;
     const fade = fadeDistance > 0 ? 1 - Math.min(window.scrollY / fadeDistance, 1) : 1;
     earthPhotoLayerEl.style.opacity = String(fade);
 }
@@ -212,7 +215,7 @@ if (earthPhotoLayerEl && heroSection) {
         if (earthFadeTicking) return;
         earthFadeTicking = true;
         requestAnimationFrame(() => {
-            updateEarthPhotoScrollFade();
+            updateEarthPhotoScrollFade(true);
             earthFadeTicking = false;
         });
     }, {
