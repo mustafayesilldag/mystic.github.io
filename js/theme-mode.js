@@ -3,15 +3,10 @@ const THEME_ORDER = [ "earth", "galaxy", "universe" ];
 const THEME_COLORS = {
     earth: "#02060f",
     galaxy: "#06050e",
-    universe: "#08060a"
+    universe: "#040a2c"
 };
 
-const TRANSITION_TIMING = {
-    warpIn: { duration: 2800, swap: .62 },
-    warpOut: { duration: 2800, swap: .16 },
-    dollyIn: { duration: 2400, swap: .46 },
-    dollyOut: { duration: 2900, swap: .5 }
-};
+const TRANSITION_TIMING = { duration: 3400, swap: .55 };
 
 const themeRoot = document.documentElement;
 
@@ -145,8 +140,7 @@ function startTransition(targetTheme, direction) {
     const fromTheme = currentTheme;
     pendingTheme = targetTheme;
     const chargingBtn = direction === "out" ? forwardBtn : backBtn;
-    const useWarp = fromTheme === "earth" || targetTheme === "earth";
-    const timing = TRANSITION_TIMING[(useWarp ? "warp" : "dolly") + (direction === "in" ? "In" : "Out")];
+    const timing = TRANSITION_TIMING;
     themeRoot.dataset.shift = `${fromTheme}-${targetTheme}`;
     const quick = prefersReducedMotionTheme || themeRoot.classList.contains("no-webgl");
     if (quick) {
@@ -163,11 +157,10 @@ function startTransition(targetTheme, direction) {
     const afterSwap = timing.duration * (1 - timing.swap);
     window.mysticOnDollySwap = theme => {
         swapThemeDom(theme);
-        playFlash(theme === "universe" ? "is-bang" : "is-flash");
         later(revealContent, Math.max(320, afterSwap * .42));
     };
     if (typeof window.mysticStartCameraDolly === "function") {
-        window.mysticStartCameraDolly(direction, targetTheme, timing.duration, timing.swap, useWarp);
+        window.mysticStartCameraDolly(direction, targetTheme, timing.duration, timing.swap);
     } else {
         later(() => window.mysticOnDollySwap(targetTheme), timing.duration * timing.swap);
     }
